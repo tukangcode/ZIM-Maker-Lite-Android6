@@ -1,0 +1,41 @@
+name: Build Android 6 Lite
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+permissions:
+  contents: read
+jobs:
+  lite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Test ZIM engine with 8 MiB heap
+        run: |
+          mkdir -p build/test
+          javac --release 8 -encoding UTF-8 -d build/test app/src/main/java/id/zimkit/lite/Zim*.java tests/EngineTest.java
+          java -Xmx8m -cp build/test EngineTest build/test/check.zim
+      - name: Prepare Android platform
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "build-tools;34.0.0"
+      - name: Build debug APK and verify signature and minimum API
+        run: |
+          gradle --no-daemon :app:assembleDebug
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --min-sdk-version 23 --verbose "$apk"
+          "$tools/aapt" dump badging "$apk" > build/badging.txt
+          grep -Fx "sdkVersion:'23'" build/badging.txt
+          cp "$apk" ZIM-Maker-Lite-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZIM-Maker-Lite-Android-6
+          path: ZIM-Maker-Lite-debug.apk
+          if-no-files-found: error
