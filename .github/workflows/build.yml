@@ -23,12 +23,11 @@ jobs:
           mkdir -p build/test
           javac --release 8 -encoding UTF-8 -d build/test app/src/main/java/id/zimkit/lite/Zim*.java tests/EngineTest.java
           java -Xmx8m -cp build/test EngineTest build/test/check.zim
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
       - name: Prepare Android platform
         run: |
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" "build-tools;34.0.0"
+          sdkmgr="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmgr" --licenses >/dev/null || true
+          "$sdkmgr" "platforms;android-35" "build-tools;35.0.0" "build-tools;34.0.0"
       - name: Build debug APK and verify signature and minimum API
         run: |
           gradle --no-daemon :app:assembleDebug
